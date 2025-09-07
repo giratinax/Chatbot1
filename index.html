@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatbot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(120deg, #ff9a9e, #fad0c4, #a18cd1, #fbc2eb, #84fab0, #8fd3f4);
+      background-size: 600% 600%;
+      animation: gradientMove 15s ease infinite;
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Floating glowing orbs */
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.6;
+      animation: float 12s infinite ease-in-out alternate;
+    }
+    .orb1 { width: 300px; height: 300px; background: #ff6ec7; top: 10%; left: 5%; }
+    .orb2 { width: 250px; height: 250px; background: #6ee7b7; bottom: 15%; right: 10%; }
+    .orb3 { width: 200px; height: 200px; background: #93c5fd; top: 50%; right: 30%; }
+
+    @keyframes float {
+      from { transform: translateY(0px); }
+      to { transform: translateY(40px); }
+    }
+
+    /* Glassmorphism chatbox */
+    .glass {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating orbs -->
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <!-- Chat window -->
+  <div class="glass w-full max-w-3xl h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden relative z-10">
+
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-purple-600 via-pink-500 to-red-400 text-white p-4 flex items-center justify-center">
+      <h1 class="text-2xl font-bold tracking-wide">🤖 Chatbot</h1>
+    </div>
+
+    <!-- Chat Area -->
+    <div id="chat-container" class="flex-1 p-6 space-y-4 overflow-y-auto"></div>
+
+    <!-- Input Area -->
+    <div class="p-4 bg-white/60 border-t border-white/20 flex items-center space-x-2">
+      <input id="user-input" 
+        type="text" 
+        placeholder="Type your message..." 
+        class="flex-grow px-4 py-2 border rounded-full shadow focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white/80 backdrop-blur">
+      <button id="send-btn" 
+        class="px-5 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-full shadow hover:scale-105 transition transform">
+        Send 🚀
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById('chat-container');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    function addMessage(message, isUser) {
+      const wrapper = document.createElement('div');
+      wrapper.classList.add('flex', isUser ? 'justify-end' : 'justify-start');
+
+      const bubble = document.createElement('div');
+      bubble.classList.add('px-4', 'py-2', 'rounded-2xl', 'max-w-[70%]', 'shadow-md', 'text-sm', 'font-medium', 'animate-fadeIn');
+
+      bubble.textContent = message;
+
+      if (isUser) {
+        bubble.classList.add('bg-gradient-to-r', 'from-pink-400', 'to-red-500', 'text-white', 'rounded-br-none');
+      } else {
+        bubble.classList.add('bg-gradient-to-r', 'from-indigo-400', 'to-purple-500', 'text-white', 'rounded-bl-none');
+      }
+
+      wrapper.appendChild(bubble);
+      chatContainer.appendChild(wrapper);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      addMessage(text, true);
+      userInput.value = "";
+
+      try {
+        const res = await fetch("http://localhost:3000/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+
+        const data = await res.json();
+        addMessage(data.reply, false);
+      } catch (err) {
+        console.error(err);
+        addMessage("⚠️ Oops! Server not responding.", false);
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    // Welcome message
+    addMessage("🌟 Hi! I’m your chatbot. Let’s chat in style! 💬", false);
+  </script>
+</body>
+</html>
